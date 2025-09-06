@@ -1,0 +1,41 @@
+
+services:
+  - type: web
+    name: your-django-app
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn your_project_name.wsgi:application"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: your-database
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: WEB_CONCURRENCY
+        value: 4
+
+  - type: worker
+    name: celery-worker
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "celery -A your_project_name worker -l info"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: your-database
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: redis
+          name: your-redis
+          property: connectionString
+
+databases:
+  - name: your-database
+    plan: free
+
+services:
+  - type: redis
+    name: your-redis
+    plan: free
